@@ -7,12 +7,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 const url='https://chatgpt.com/dots/1234567890abcdef';
-let browser,ctx,dir,rows,clicks,draft,extra;
+let browser,ctx,dir,rows,clicks,draft,extra,rich=false;
 before(async()=>{browser=await chromium.launch({headless:true});ctx=await browser.newContext({serviceWorkers:'block'});
  dir=await fs.mkdtemp(path.join(os.tmpdir(),'dots-fixture-'));
  await ctx.route('**/*',async route=>{
   if(route.request().url()!==url)return route.abort();
-  const html='<!doctype html><h2 style="display:none">Test Dot</h2><button>Test Dot</button><main><div id="history"></div><section><div><div><div role="textbox" aria-label="Message" contenteditable="true" style="white-space:pre-wrap"></div><button aria-label="Send" disabled>Send</button>'+(extra?'<button aria-label="Remove attachment">x</button>':'')+'</div></div></section></main>';
+  const html='<!doctype html><h2 style="display:none">Test Dot</h2><button>Test Dot</button><main><div id="history"></div><section><div><div><div role="textbox" aria-label="Message" contenteditable="true" style="white-space:pre-wrap;min-height:24px" class="'+(rich?'ProseMirror':'')+'"></div><button aria-label="Send" disabled>Send</button>'+(extra?'<button aria-label="Remove attachment">x</button>':'')+'</div></div></section></main>';
   await route.fulfill({status:200,contentType:'text/html',body:html});
  });
 });
@@ -24,7 +24,7 @@ const connect=async()=>({contexts:()=>[{newPage:async()=>{
   await p.exposeFunction('persistMessage',async text=>{
    clicks++;rows.push({id:'new-'+clicks,text,timestamp:new Date().toISOString()});return rows.at(-1);
   });
-  await p.evaluate(({rows,draft})=>{
+  await p.evaluate(({rows,draft,rich})=>{
    const history=document.getElementById('history');
    const add=r=>{
     const a=document.createElement('article');a.className='message-row self';a.dataset.messageId=r.id;
@@ -36,10 +36,18 @@ const connect=async()=>({contexts:()=>[{newPage:async()=>{
    };
    rows.forEach(add);
    const box=document.querySelector('[role=textbox]'),send=document.querySelector('button[aria-label=Send]');
-   box.textContent=draft||'';send.disabled=!box.textContent;
+   const getText=()=>rich?[...box.children].map(p=>p.textContent).join('\n'):box.innerText;
+   const putText=text=>{
+    if(!rich){box.textContent=text;return;}
+    box.replaceChildren(...text.split('\n').map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
+   };
+   putText(draft||'');send.disabled=!getText();
+   if(rich)box.addEventListener('beforeinput',e=>{
+    if(e.inputType==='insertText'&&typeof e.data==='string'){e.preventDefault();putText(e.data);send.disabled=!getText();}
+   });
    box.addEventListener('input',()=>send.disabled=!box.innerText.trim());
-   send.addEventListener('click',async()=>{const r=await window.persistMessage(box.innerText);add(r);box.textContent='';send.disabled=true;});
-  },{rows,draft});
+   send.addEventListener('click',async()=>{const r=await window.persistMessage(getText());add(r);putText('');send.disabled=true;});
+  },{rows,draft,rich});
   return result;
  };
  return p;
@@ -62,4 +70,14 @@ test('Chromium preserves foreign draft and blocks attachments',async()=>{
  draft='';extra=true;
  await assert.rejects(runOperation({action:'send',args,dir,cdp:'fixture',connect}),/attachment/);
  assert.equal(clicks,0);extra=false;
+});
+
+test('ProseMirror paragraph serialization preserves multiline authored text',async()=>{
+ rows=[];clicks=0;draft='';extra=false;rich=true;
+ try{
+  const args={request_id:'run-multiline',text:'Olá, Dot!\nLinha dois\n\nLinha quatro'};
+  const result=await runOperation({action:'send',args,dir,cdp:'fixture',connect});
+  assert.equal(result.status,'sent');assert.equal(rows[0].text,args.text);
+  assert.equal(clicks,1);
+ }finally{rich=false;}
 });

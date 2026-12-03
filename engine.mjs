@@ -40,7 +40,11 @@ async function snapshot(page){
  return page.locator('main article.message-row[data-message-id]').evaluateAll(rows=>rows.map(row=>{
   const bubbles=row.querySelectorAll('.message-body[data-message-id] .message-surface .message-bubble');
   return {id:row.getAttribute('data-message-id'),self:row.classList.contains('self'),dot:row.hasAttribute('data-dot-message'),
-    surface_count:bubbles.length,text:bubbles.length===1?(bubbles[0].innerText||''):'',timestamp:row.querySelector('time[datetime]')?.getAttribute('datetime')||null};
+    surface_count:bubbles.length,text:bubbles.length===1?(()=>{
+     const plain=bubbles[0].querySelectorAll(':scope > .message-text');
+     if(plain.length===1&&plain[0].childElementCount===0)return plain[0].textContent;
+     return bubbles[0].innerText||'';
+    })():'',timestamp:row.querySelector('time[datetime]')?.getAttribute('datetime')||null};
  }));
 }
 async function verifiedPage(page,target,name){
@@ -67,7 +71,29 @@ async function openDot(browser,config){
 }
 async function checkComposer(box,send,expected){
  if(await box.count()!==1||await send.count()!==1||!await box.isEditable())fail('Dot composer changed');
- const text=await box.innerText();
+ const text=await box.evaluate(el=>{
+  // ProseMirror represents pasted newlines as individual paragraphs.
+  // innerText adds visual blank lines between block elements; reconstruct
+  // the authored line structure rather than comparing those visual gaps.
+  if(!el.classList.contains('ProseMirror'))return el.innerText;
+  const paragraphs=[...el.children];
+  if(!paragraphs.length||paragraphs.some(p=>p.tagName!=='P')||
+     [...el.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim()))
+    return null;
+  const lines=[];
+  for(const p of paragraphs){
+   let line='';
+   for(const n of p.childNodes){
+    if(n.nodeType===Node.TEXT_NODE)line+=n.textContent;
+    else if(n.nodeType===Node.ELEMENT_NODE&&n.tagName==='BR'){
+     if(!n.classList.contains('ProseMirror-trailingBreak'))line+='\n';
+    }else return null;
+   }
+   lines.push(line);
+  }
+  return lines.join('\n');
+ });
+ if(text===null)fail('Dot composer contains unsupported rich text; preserved');
  if(expected===null?text.trim()!=='':canonicalText(text)!==canonicalText(expected))
   fail(expected===null?'Dot composer contains an existing draft; preserved':'Composer changed; no message sent');
  const clean=await box.evaluate(el=>{
