@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.1.2 (2026-12-03)
+
+### Bug Fixes
+
+- **ci**: Preserve zero-major releases and complete changelog notes
+  ([`0192721`](https://github.com/isyuricunha/hermes-chatgpt-dots/commit/01927210509b4d773aff2e82051902a7a416c28e))
+
+
 ## v0.1.1
 
 - Support composite Dot identifiers and responsive recipient headers.
