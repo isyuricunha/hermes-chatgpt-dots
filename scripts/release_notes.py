@@ -5,7 +5,7 @@ from pathlib import Path
 
 def notes(changelog, tag):
     version = re.escape(tag.removeprefix("v"))
-    pattern = rf"^##\s+v?{version}(?:\s+\([^\n]*\)|\s+-\s+[^\n]*)?\s*$"
+    pattern = rf"^##[ \t]+v?{version}(?:[ \t]+\([^\n]*\)|[ \t]+-[ \t]+[^\n]*)?[ \t]*\r?$"
     matches = list(re.finditer(pattern, changelog, re.M))
     if len(matches) != 1:
         raise ValueError(f"Expected exactly one changelog section for {tag}")

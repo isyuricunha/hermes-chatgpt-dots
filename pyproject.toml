@@ -6,6 +6,7 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.semantic_release]
+allow_zero_version = true
 version_toml = ["pyproject.toml:project.version"]
 version_variables = ["plugin.yaml:version"]
 tag_format = "v{version}"
