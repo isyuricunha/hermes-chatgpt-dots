@@ -1,0 +1,6 @@
+name: chatgpt-dots
+version: "0.1.0"
+description: "Authorized messaging to a pinned ChatGPT Dot."
+author: "Ella Mizuki"
+provides_tools:
+  - chatgpt_dots

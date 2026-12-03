@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+settings.json
+receipts/
+plugin-data/
+*.flock
+*.log
+*.sqlite*
+*.db
+*.jsonl
+coverage/
