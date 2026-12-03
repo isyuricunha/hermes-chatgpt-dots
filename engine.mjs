@@ -15,7 +15,7 @@ export const canonicalText=text=>String(text).replace(/\r\n?/g,'\n');
 export function validateTarget(url){
  try{
   const u=new URL(url);
-  return u.origin===origin&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/dots\/[A-Za-z0-9_-]{8,256}$/.test(u.pathname)?u.href:null;
+  return u.origin===origin&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/dots\/[A-Za-z0-9_~-]{8,256}$/.test(u.pathname)?u.href:null;
  }catch{return null}
 }
 export const validId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(x);
@@ -45,9 +45,11 @@ async function snapshot(page){
 }
 async function verifiedPage(page,target,name){
  if(validateTarget(page.url())!==target)fail('Dot URL changed or is not configured destination');
- const title=page.getByRole('heading',{name,exact:true,level:2});
- await title.waitFor({state:'visible',timeout:25000});
- if(await title.count()!==1)fail('Dot identity ambiguous');
+ const heading=page.getByRole('heading',{name,exact:true,level:2});
+ const profile=page.getByRole('button',{name,exact:true});
+ const title=heading.or(profile).filter({visible:true});
+ await title.first().waitFor({state:'visible',timeout:25000});
+ if(await heading.count()>1||await profile.count()>1||!await title.count())fail('Dot identity ambiguous');
  const box=page.getByRole('textbox',{name:'Message',exact:true}),send=page.getByRole('button',{name:'Send',exact:true});
  await box.waitFor({state:'visible',timeout:25000});
  await send.waitFor({state:'visible',timeout:10000});

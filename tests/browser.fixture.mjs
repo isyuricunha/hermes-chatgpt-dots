@@ -12,7 +12,7 @@ before(async()=>{browser=await chromium.launch({headless:true});ctx=await browse
  dir=await fs.mkdtemp(path.join(os.tmpdir(),'dots-fixture-'));
  await ctx.route('**/*',async route=>{
   if(route.request().url()!==url)return route.abort();
-  const html='<!doctype html><h2>Test Dot</h2><main><div id="history"></div><section><div><div><div role="textbox" aria-label="Message" contenteditable="true" style="white-space:pre-wrap"></div><button aria-label="Send" disabled>Send</button>'+(extra?'<button aria-label="Remove attachment">x</button>':'')+'</div></div></section></main>';
+  const html='<!doctype html><h2 style="display:none">Test Dot</h2><button>Test Dot</button><main><div id="history"></div><section><div><div><div role="textbox" aria-label="Message" contenteditable="true" style="white-space:pre-wrap"></div><button aria-label="Send" disabled>Send</button>'+(extra?'<button aria-label="Remove attachment">x</button>':'')+'</div></div></section></main>';
   await route.fulfill({status:200,contentType:'text/html',body:html});
  });
 });

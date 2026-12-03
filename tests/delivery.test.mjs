@@ -8,6 +8,7 @@ import {atomicJson} from '../atomic_json.mjs';
 const url='https://chatgpt.com/dots/1234567890abcdef';
 test('target, key, and bounded text validation',()=>{
  assert.equal(validateTarget(url),url);
+ assert.equal(validateTarget(url+"~another_segment"),url+"~another_segment");
  for(const value of [url+'?x=1',url+'/extra',url.replace('chatgpt.com','example.com'),'https://chatgpt.com/dots','http://chatgpt.com/dots/12345678','https://x@chatgpt.com/dots/12345678'])assert.equal(validateTarget(value),null);
  assert.ok(validId('daily:2026-12-03'));
  for(const id of ['../x','a/b','','a'.repeat(121)])assert.equal(validId(id),false);
