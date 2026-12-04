@@ -1,6 +1,6 @@
 [project]
 name = "hermes-chatgpt-dots"
-version = "0.1.2"
+version = "0.2.0"
 description = "Authorized ChatGPT Dot messaging for Hermes Agent."
 requires-python = ">=3.10"
 dependencies = []

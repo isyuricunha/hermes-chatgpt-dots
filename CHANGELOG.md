@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.0 (2026-12-04)
+
+### Features
+
+- **skills**: Bundle native Hermes usage skill
+  ([`2588da6`](https://github.com/isyuricunha/hermes-chatgpt-dots/commit/2588da6cf5f3e47f82b039ccec3a0f16c4c517a3))
+
+
 ## v0.1.2 (2026-12-03)
 
 ### Bug Fixes
