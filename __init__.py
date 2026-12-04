@@ -126,6 +126,7 @@ def cli_args(ns):
     return args
 
 def register(ctx: Any) -> None:
+    ctx.register_skill('sending-dot-messages', Path(__file__).resolve().parent / "skills" / 'sending-dot-messages' / "SKILL.md", description='Send authorized Dot messages and configure native cron jobs.')
     def handle(args, **_):
         return json.dumps(invoke(ctx, args), ensure_ascii=False)
     def command(ns):

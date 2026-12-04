@@ -17,9 +17,12 @@ class Tests(unittest.TestCase):
         class C:
             def register_tool(self,**kw): self.tool=kw
             def register_cli_command(self,**kw): self.cli=kw
+            def register_skill(self,name,path,description): self.skill=(name,path,description)
         c=C();p.register(c)
         self.assertEqual(c.tool["name"],"chatgpt_dots")
         self.assertEqual(c.cli["name"],"chatgpt-dots")
+        self.assertEqual(c.skill[0], "sending-dot-messages")
+        self.assertTrue(c.skill[1].is_file())
     def test_secret_rejection(self):
         class C:
             def redact_text(self,text,force):return "redacted"

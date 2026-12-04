@@ -61,3 +61,7 @@ The example uses a daily idempotency key. Choose a stable unique key per intende
 ## Development
 
 Run npm ci --ignore-scripts, npm test, python -B -m unittest discover -s tests -p 'test_*.py', and npm run test:browser after installing the matching Playwright Chromium headless shell. Browser tests intercept all network access.
+
+## Bundled Hermes skill
+
+The plugin registers the read-only skill `chatgpt-dots:sending-dot-messages` when enabled. Hermes exposes it in the skill catalog; load it with `skill_view` when relevant. No separate installation is required.
