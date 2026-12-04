@@ -11,7 +11,7 @@ Use chatgpt_dots to deliver authorized text to the configured Dot. This is indep
 
 - Call action=check to verify the configured recipient, without sending.
 - Call action=send with text and a stable request_id for each intended delivery.
-- For an uncertain or unknown outcome, use action=status or reconcile with the same request_id. Never invent a new ID merely to retry.
+- Send automatically attempts one bounded read-only reconciliation for uncertain or unknown outcomes. If still unresolved, use action=status or reconcile with the same request_id. Never invent a new ID merely to retry.
 - Keep text within 10,000 UTF-16 code units. Do not include credentials or bypass approval, identity, draft, or attachment guards.
 - The destination is pinned in profile-local settings. Configuration is an explicit operator action through hermes chatgpt-dots configure --name NAME; do not rebind it automatically.
 

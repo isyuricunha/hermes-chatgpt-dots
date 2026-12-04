@@ -7,17 +7,23 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 NAME = "chatgpt-dots"
+ENGINE_TIMEOUT_SECONDS = 115
+DELIVERY_BUDGET_SECONDS = 150
+MIN_RECONCILE_SECONDS = 15
+
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,119}\Z")
 SCHEMA = {
     "name": "chatgpt_dots",
     "description": (
         "Send exact authorized text to the configured ChatGPT Dot using the authenticated browser. "
         "Only send under the user's authorization or approved schedule. Use a stable unique request_id per delivery. "
-        "For uncertain delivery use status or reconcile with the SAME request_id, never blindly resend. "
+        "Send automatically attempts bounded read-only reconciliation when its outcome is uncertain or unknown. "
+        "If unresolved, use status or reconcile with the SAME request_id, never blindly resend. "
         "Sent verifies the persisted message, not the Dot's task completion. Never bypass Dot approvals. "
         "Check verifies the recipient without sending."
     ),
@@ -83,16 +89,43 @@ def invoke(ctx, args, configure=False):
     if not node or not (ROOT / "node_modules/playwright-core/index.mjs").is_file():
         return error("Install pinned Node dependencies with npm ci --ignore-scripts")
     env = {"HOME": str(Path.home()), "PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+    return _deliver(node, env, data, cdp, args)
+
+
+def _run_engine(node, env, data, cdp, args, timeout):
     try:
         proc = subprocess.run([node, str(ROOT / "engine.mjs")], cwd=ROOT, env=env,
             input=json.dumps({"action": args["action"], "args": args, "dir": str(data), "cdp": cdp}, ensure_ascii=False),
-            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=115, check=False)
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False)
         result = json.loads(proc.stdout.strip().splitlines()[-1])
         if not isinstance(result, dict) or not isinstance(result.get("success"), bool):
             raise ValueError("Invalid result")
+        if args["action"] in ("send", "status", "reconcile") and result.get("request_id") != args["request_id"]:
+            raise ValueError("Receipt identity mismatch")
         return result
     except (subprocess.TimeoutExpired, ValueError, IndexError, OSError):
         return error("Execution outcome unknown; check original request_id before retrying", args.get("request_id"), "unknown")
+
+
+def _deliver(node, env, data, cdp, args):
+    # One send worker only. An ambiguous outcome may be followed by one fresh,
+    # read-only reconciliation worker using the original receipt. Never retry
+    # the click, even if the first worker timed out or the browser disconnected.
+    deadline = time.monotonic() + DELIVERY_BUDGET_SECONDS
+    initial = _run_engine(node, env, data, cdp, args, ENGINE_TIMEOUT_SECONDS)
+    if args["action"] != "send" or initial.get("success") or initial.get("status") not in ("uncertain", "unknown"):
+        return initial
+    remaining = deadline - time.monotonic()
+    if remaining < MIN_RECONCILE_SECONDS:
+        return initial
+    recovery = _run_engine(node, env, data, cdp,
+        {"action": "reconcile", "request_id": args["request_id"]},
+        min(ENGINE_TIMEOUT_SECONDS, remaining))
+    if recovery.get("success") is True and recovery.get("status") == "sent" and recovery.get("request_id") == args["request_id"]:
+        return {**recovery, "reconciled": True}
+    # A missing receipt, ambiguity, lock contention or timeout is not proof
+    # that the message failed or succeeded. Preserve the original outcome.
+    return initial
 
 def setup_cli(parser):
     sub = parser.add_subparsers(dest="action", required=True)

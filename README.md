@@ -65,3 +65,7 @@ Run npm ci --ignore-scripts, npm test, python -B -m unittest discover -s tests -
 ## Bundled Hermes skill
 
 The plugin registers the read-only skill `chatgpt-dots:sending-dot-messages` when enabled. Hermes exposes it in the skill catalog; load it with `skill_view` when relevant. No separate installation is required.
+
+### Automatic delivery reconciliation
+
+If a send returns an uncertain or unknown delivery outcome, the Python tool and CLI automatically attempt one fresh read-only reconciliation with the original request ID. The total engine budget is 150 seconds (allow additional time for Hermes CLI startup). A verified recovery returns status sent and reconciled=true. If the outcome remains ambiguous, the original uncertain/unknown status is returned. The message is never submitted a second time. Existing cron wrappers do not need to change their message or request ID logic. The check is confirmation of message persistence, not Dot task completion.

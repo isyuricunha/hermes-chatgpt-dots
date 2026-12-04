@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 const url='https://chatgpt.com/dots/1234567890abcdef';
-let browser,ctx,dir,rows,clicks,draft,extra,rich=false;
+let browser,ctx,dir,rows,clicks,draft,extra,rich=false,hidePersisted=false;
 before(async()=>{browser=await chromium.launch({headless:true});ctx=await browser.newContext({serviceWorkers:'block'});
  dir=await fs.mkdtemp(path.join(os.tmpdir(),'dots-fixture-'));
  await ctx.route('**/*',async route=>{
@@ -47,7 +47,7 @@ const connect=async()=>({contexts:()=>[{newPage:async()=>{
    });
    box.addEventListener('input',()=>send.disabled=!box.innerText.trim());
    send.addEventListener('click',async()=>{const r=await window.persistMessage(getText());add(r);putText('');send.disabled=true;});
-  },{rows,draft,rich});
+  },{rows:hidePersisted?[]:rows,draft,rich});
   return result;
  };
  return p;
@@ -80,4 +80,19 @@ test('ProseMirror paragraph serialization preserves multiline authored text',asy
   assert.equal(result.status,'sent');assert.equal(rows[0].text,args.text);
   assert.equal(clicks,1);
  }finally{rich=false;}
+});
+
+test('Delayed persisted transcript is recovered by original receipt without another click',async()=>{
+ rows=[];clicks=0;draft='';extra=false;hidePersisted=true;
+ const args={request_id:'delayed-receipt',text:'synthetic delayed confirmation'};
+ try{
+  const first=await runOperation({action:'send',args,dir,cdp:'fixture',connect});
+  assert.equal(first.status,'uncertain');
+  assert.equal(clicks,1);
+  const duplicate=await runOperation({action:'send',args,dir,cdp:'fixture',connect});
+  assert.equal(duplicate.status,'uncertain');assert.equal(duplicate.duplicate,true);
+  hidePersisted=false;
+  const recovered=await runOperation({action:'reconcile',args:{request_id:args.request_id},dir,cdp:'fixture',connect});
+  assert.equal(recovered.status,'sent');assert.equal(clicks,1);
+ }finally{hidePersisted=false;}
 });
