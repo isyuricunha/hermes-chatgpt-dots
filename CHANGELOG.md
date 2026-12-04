@@ -2,6 +2,14 @@
 
 <!-- version list -->
 
+## v0.2.1 (2026-12-04)
+
+### Bug Fixes
+
+- **delivery**: Reconcile ambiguous sends before reporting failure
+  ([`942c5e3`](https://github.com/isyuricunha/hermes-chatgpt-dots/commit/942c5e3769ad342271ed0be35af9acda72491a3a))
+
+
 ## v0.2.0 (2026-12-04)
 
 ### Features
