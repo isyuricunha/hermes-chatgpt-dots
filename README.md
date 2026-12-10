@@ -12,7 +12,21 @@ This is UI automation, not an official Dot API. The web interface can change. Th
 
 ## Install and configure
 
-Clone into the active Hermes profile's plugins/chatgpt-dots directory, run npm ci --ignore-scripts, and enable with hermes plugins enable chatgpt-dots. Verify with hermes plugins doctor chatgpt-dots --ci.
+Install the plugin disabled so its Node.js dependencies can be prepared before activation:
+
+```bash
+hermes plugins install isyuricunha/hermes-chatgpt-dots --no-enable
+```
+
+In the installed `chatgpt-dots` directory under the active Hermes profile's `plugins/` directory, run:
+
+```bash
+npm ci --ignore-scripts
+hermes plugins enable chatgpt-dots
+hermes plugins doctor chatgpt-dots --ci
+```
+
+To update a Git-installed plugin, use `hermes plugins update chatgpt-dots`, then run `npm ci --ignore-scripts` again in the installed directory. Disable with `hermes plugins disable chatgpt-dots`.
 
 Bind the destination once by its exact displayed name:
 
