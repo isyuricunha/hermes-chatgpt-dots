@@ -2,6 +2,16 @@
 
 Send exact authorized messages to a configured ChatGPT Dot using an authenticated Chromium CDP session. The native Hermes tool supports agent-generated messages and the native CLI supports script-only cron jobs, without a Hermes LLM call.
 
+## Purpose and use cases
+
+Send messages to a pinned ChatGPT Dot without inventing a private API. Support both agent-driven delivery and native script-only cron delivery.
+
+Typical use cases:
+
+- Send an explicitly requested question to a configured Dot.
+- Deliver a prewritten scheduled status update without invoking a Hermes model.
+- Keep scheduled message delivery separate from interactive agent work.
+
 ## Requirements
 
 - Hermes Agent with native plugin CLI registration and profile storage
