@@ -14,7 +14,7 @@ Typical use cases:
 
 ## Requirements
 
-- Hermes Agent with native plugin CLI registration and profile storage
+- Hermes Agent 1.0.0 or a compatible later 1.x release with native plugin CLI registration and profile storage.
 - Linux, Node.js 22+, flock, and an authenticated Chromium CDP browser configured via Hermes browser.cdp_url
 - Access to ChatGPT Dots in the intended account and workspace
 
